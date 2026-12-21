@@ -11,7 +11,8 @@ permissions:
 jobs:
   build:
     if: github.event_name == 'workflow_dispatch' || github.event.created
-    runs-on: windows-2025
+    # ObjectARX 2027 需要 MSVC 14.44 和配套的 v143 MFC。
+    runs-on: windows-2022
     timeout-minutes: 25
     steps:
       - name: Read release version
