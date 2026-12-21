@@ -1,6 +1,6 @@
 param([Parameter(Mandatory)][string]$Build)
 $ErrorActionPreference = 'Stop'
-$version = [version]($env:ARXMANAGER_VERSION ?? '0.1.0')
+$version = [version]($env:ARXMANAGER_VERSION ?? '0.1.1')
 $series = [ordered]@{ '2020'='23.1'; '2021'='24.0'; '2022'='24.1'; '2023'='24.2'; '2024'='24.3' }
 $components = ''
 foreach ($year in $series.Keys) {

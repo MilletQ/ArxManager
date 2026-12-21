@@ -1,6 +1,8 @@
 # ArxManager
 
-[中文](#中文) · [English](#english) · [下载 EXE / Download](https://github.com/MilletQ/ArxManager/releases) · [MIT](LICENSE)
+**[下载 EXE / Download](https://github.com/MilletQ/ArxManager/releases/latest/download/ArxManager-Setup.exe)** · [更新日志 / Changelog](CHANGELOG.md) · [所有版本 / Releases](https://github.com/MilletQ/ArxManager/releases) · [构建日志 / Actions](https://github.com/MilletQ/ArxManager/actions/workflows/release.yml)
+
+[中文](#中文) · [English](#english) · [MIT](LICENSE)
 
 ## 中文
 
@@ -103,7 +105,7 @@ The tests use the actual installer payload in a temporary directory and native f
 
 在 [GitHub Actions](https://github.com/MilletQ/ArxManager/actions/workflows/release.yml) 选择 **Run workflow** 可单独构建并测试，在运行页面下载 `ArxManager-Windows-x64`。手动运行和普通分支推送均不会创建 Release。
 
-发布时，从要发布的提交创建并推送一个新标签。例如，以下命令发布预览版。正式版使用 `v1.2.3` 这样的标签。
+发布前在 [CHANGELOG.md](CHANGELOG.md) 添加以 `## v版本号` 开头的中英文更新记录。发布页会提取同名版本的内容，缺少对应记录时使用 GitHub 自动生成的说明。从要发布的提交创建并推送新标签。例如，以下命令发布预览版。正式版使用 `v1.2.3` 这样的标签。
 
 ```sh
 git tag v1.2.3-beta.1
@@ -112,4 +114,4 @@ git push origin v1.2.3-beta.1
 
 工作流在 Windows 上构建五个版本并运行测试。通过后会把 `ArxManager-Setup.exe` 和 `.sha256` 校验文件发布到对应版本。插件包中的 `AppVersion` 取标签的三段数字。云端构建依赖 [固定提交的第三方 ObjectARX SDK 镜像](https://github.com/HexTTX/ObjectARX-SDK/tree/57bc56a5c9c1b6c8b77f3de8eac8c361d392a9ef)，仅获取编译所需的头文件及 x64 库。
 
-Run the workflow manually for a build artifact only. Pushing a new version tag publishes the tested EXE and SHA-256 checksum. Use `v1.2.3` for a release or `v1.2.3-beta.1` for a prerelease. The numeric part sets the bundle's `AppVersion`. CI fetches headers and x64 libraries from the pinned third-party SDK mirror linked above.
+Run the workflow manually for a build artifact only. Pushing a new version tag publishes the tested EXE and SHA-256 checksum. Use `v1.2.3` for a release or `v1.2.3-beta.1` for a prerelease. Add a matching heading such as `## v1.2.3` in [CHANGELOG.md](CHANGELOG.md) for custom release notes. The numeric part sets the bundle's `AppVersion`. CI fetches headers and x64 libraries from the pinned third-party SDK mirror linked above.

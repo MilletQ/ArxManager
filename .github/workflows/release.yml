@@ -86,6 +86,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /CHANGELOG.md
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ArxManager-Windows-x64
@@ -95,7 +101,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum --check ArxManager-Setup.exe.sha256
-          args=(--repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "ArxManager $GITHUB_REF_NAME")
+          repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          url="$repo/releases/download/$GITHUB_REF_NAME/ArxManager-Setup.exe"
+          echo "**[下载安装包 / Download EXE]($url)** · [SHA-256]($url.sha256) · [构建日志 / Build log]($repo/actions/runs/$GITHUB_RUN_ID)" > notes.md
+          echo >> notes.md
+          awk -v tag="$GITHUB_REF_NAME" '/^## / { show = ($2 == tag); next } show' CHANGELOG.md > changes.md
+          args=(--repo "$GITHUB_REPOSITORY" --verify-tag --notes-file notes.md --title "ArxManager $GITHUB_REF_NAME")
+          if [[ -s changes.md ]]; then
+            cat changes.md >> notes.md
+          else
+            args+=(--generate-notes)
+          fi
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then
             args+=(--prerelease)
           fi
