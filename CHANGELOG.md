@@ -1,5 +1,10 @@
 # 更新日志 / Changelog
 
+## 待发布 / Unreleased
+
+- 修复部分 AutoCAD 启动后未显示 ArxManager 选项卡的问题。打开图纸后，管理器会在空闲时补载缺失的功能区菜单。
+- Fixed a missing ArxManager tab on startup in some AutoCAD installations. The manager loads the ribbon menu if needed when AutoCAD becomes idle after opening a drawing.
+
 ## v0.1.2
 
 ### 中文

@@ -7,6 +7,7 @@
 #include "adscodes.h"
 #include "acutads.h"
 #include "acdocman.h"
+#include "dbapserv.h"
 #include "core_rxmfcapi.h"
 #include "Panel.h"
 #include <algorithm>
@@ -20,6 +21,8 @@ std::unique_ptr<Manager> manager;
 bool working = false;
 bool modal = false;
 HWND clockWindow = nullptr;
+bool ribbonPending = true;
+fs::path loadedMenu;
 
 HMODULE owner(const AcEdCommand* command) {
     if (!command || !command->functionAddr()) return nullptr;
@@ -121,12 +124,44 @@ bool ready(bool fromCommand) {
 
 void onModal(bool active) { modal = active; }
 
+void ensureRibbon() {
+    // 部分宿主已加载 ARX，却没有注册安装包中的局部菜单。
+    if (acedIsMenuGroupLoaded(L"ARXMANAGER")) return;
+    auto self = owner(acedRegCmds->lookupGlobalCmd(L"ARXMANAGER"));
+    wchar_t path[32768];
+    DWORD length = self ? GetModuleFileNameW(self, path, _countof(path)) : 0;
+    if (!length || length >= _countof(path)) return;
+    auto contents = fs::path(path).parent_path().parent_path();
+    if (_wcsicmp(contents.filename().c_str(), L"Contents") != 0) return;
+    auto file = contents / tr(L"ArxManager.zh.cuix", L"ArxManager.en.cuix");
+    // 优先使用 AutoCAD 已复制的用户菜单，让 MNR 缓存写入可写的 Support 目录。
+    const ACHAR* root = nullptr;
+    if (acdbHostApplicationServices()->getRoamableRootFolder(root) == Acad::eOk && root && *root) {
+        auto copy = fs::path(root) / L"Support" / file.filename();
+        std::error_code ec;
+        if (fs::is_regular_file(copy, ec)) file = copy;
+    }
+    if (acedLoadPartialMenu(file.c_str())) {
+        loadedMenu = file;
+        logLine(tr(L"已补载 ArxManager 功能区菜单", L"Loaded the missing ArxManager ribbon menu."));
+    } else {
+        host.log(tr(L"功能区加载失败，输入 ARXMANAGER 可打开面板。", L"Ribbon unavailable. Type ARXMANAGER to open the panel."));
+    }
+}
+
 void onIdle() {
     static ULONGLONG last = 0;
     auto now = GetTickCount64();
-    if (!manager || working || modal || now - last < 230 || manager->items.empty()) return;
+    if (!manager || working || modal || now - last < 230 || (!ribbonPending && manager->items.empty())) return;
     last = now;
-    invoke([&](Manager& m) { m.poll(now, ready(false)); });
+    invoke([&](Manager& m) {
+        bool idle = ready(false);
+        if (idle && ribbonPending) {
+            ribbonPending = false;
+            ensureRibbon();
+        }
+        if (!m.items.empty()) m.poll(now, idle);
+    });
 }
 
 void command(Action action) {
@@ -173,6 +208,8 @@ void shutdown() {
     acedRemoveOnIdleWinMsg(onIdle);
     acedRemoveOnModal(onModal);
     acedEditor->removeReactor(&host);
+    if (!loadedMenu.empty()) acedUnloadPartialMenu(loadedMenu.c_str());
+    loadedMenu.clear();
     acedRegCmds->removeGroup(group);
     if (clockWindow) DestroyWindow(clockWindow);
     clockWindow = nullptr;
@@ -225,6 +262,7 @@ void invoke(const std::function<void(Manager&)>& action) {
 extern "C" __declspec(dllexport) AcRx::AppRetCode acrxEntryPoint(AcRx::AppMsgCode msg, void* app) {
     try {
         if (msg == AcRx::kInitAppMsg && !arxm::start(app)) return AcRx::kRetError;
+        if (msg == AcRx::kLoadDwgMsg) arxm::ribbonPending = true;
         if (msg == AcRx::kUnloadAppMsg) arxm::shutdown();
         return AcRx::kRetOK;
     } catch (...) {
