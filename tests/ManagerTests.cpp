@@ -6,6 +6,8 @@
 using namespace arxm;
 
 struct TestHost : Host {
+    fs::path prepared;
+    void prepareFolder(const fs::path& directory) override { prepared = directory; }
     HMODULE handle = nullptr;
     bool blocked = false;
     int loads = 0, runs = 0;
@@ -57,6 +59,21 @@ int main() {
     assert(!fs::exists(dest));
 
     auto src = dir / L"插件 目录" / L"Sample.arx";
+    wstring paths = L"\"C:\\Other Tools\";D:\\SDK";
+    assert(appendTrustedFolder(paths, src.parent_path()));
+    assert(paths == L"\"C:\\Other Tools\";D:\\SDK;" + src.parent_path().wstring() + L"\\...");
+    assert(!appendTrustedFolder(paths, src.parent_path()));
+    assert(appendTrustedFolder(paths, L"c:\\other tools\\"));
+    assert(!appendTrustedFolder(paths, L"C:\\Other Tools"));
+    wstring nested = L"D:\\Dev\\...";
+    assert(!appendTrustedFolder(nested, L"D:\\Dev\\Test"));
+    assert(appendTrustedFolder(nested, L"D:\\Dev2\\Test"));
+    assert(nested == L"D:\\Dev\\...;D:\\Dev2\\Test\\...");
+    wstring empty = L";";
+    assert(!appendTrustedFolder(empty, L"D:\\"));
+    assert(!appendTrustedFolder(empty, L"D:\\Build;D:\\Other"));
+    assert(!appendTrustedFolder(empty, L"relative"));
+    assert(empty == L";");
     auto resource = src.parent_path() / L"图标" / L"test.txt";
     fs::create_directories(resource.parent_path());
     std::ofstream(resource) << "test";
@@ -70,8 +87,17 @@ int main() {
     assert(m.items.size() == 1);
     auto& p = *m.current();
     m.request(p, Action::Load, true);
+    assert(host.prepared == src.parent_path());
+    host.prepared.clear();
     assert(p.restore && host.show() == "test1" && p.active != src);
     auto old = p.active;
+    assert(old.parent_path().parent_path() == src.parent_path() / L".ArxManager");
+    assert(!fs::exists(profile / L"Shadow"));
+    assert(!fs::is_directory(old.parent_path() / L".ArxManager"));
+    try {
+        m.add(old);
+        assert(false);
+    } catch (const std::invalid_argument&) {}
     assert(fs::exists(old.parent_path() / L"图标" / L"test.txt"));
     assert(!fs::exists(old.parent_path() / L"Other.arx"));
     assert(Manager(host, profile).current()->pending == Action::Load);
@@ -100,7 +126,11 @@ int main() {
     p.replay = true;
     m.poll(2000, true);
     assert(host.show() == "test2" && host.runs == 1);
+    assert(host.prepared.empty());
     assert(!fs::exists(old.parent_path()));
+    assert(p.active.parent_path().parent_path() == src.parent_path() / L".ArxManager");
+    assert(!fs::is_directory(p.active.parent_path() / L".ArxManager"));
+    assert(fs::exists(resource) && fs::exists(src.parent_path() / "Other.arx"));
 
     auto good = p.active;
     std::ofstream(src, std::ios::binary) << "invalid";

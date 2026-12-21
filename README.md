@@ -32,9 +32,9 @@ ArxManager 是供 Windows x64 上的 AutoCAD 2020–2027 开发者使用的原�
 
 ### 路径与安全
 
-安装到 `%ProgramFiles%\Autodesk\ApplicationPlugins\ArxManager.bundle`。历史记录和副本位于 `%LOCALAPPDATA%\ArxManager\<年份>\` 下的 `plugins.txt` 和 `Shadow`。管理器不改动 `SECURELOAD` 和 `TRUSTEDPATHS`。
+管理器安装到 `%ProgramFiles%\Autodesk\ApplicationPlugins\ArxManager.bundle`。历史记录保存在 `%LOCALAPPDATA%\ArxManager\<年份>\plugins.txt`。每次载入时，在所选 ARX 所在目录的 `.ArxManager\{GUID}\` 下创建临时副本。请使用可写的独立开发目录，打包或发布时排除 `.ArxManager`。
 
-首次载入或每次生成新副本时，AutoCAD 可能要求批准或拒绝加载。查看命令行中的实际路径，遵守本机的代码信任策略。希望无人值守重载时，请先和管理员确认专用副本目录及其子目录能否受信任。该目录可由当前用户写入，信任它会扩大可执行代码的范围。不要信任整个临时目录或关闭安全加载。参阅 Autodesk 的 [SECURELOAD](https://help.autodesk.com/cloudhelp/2020/ENU/AutoCAD-Core/files/GUID-541566C6-2738-49DD-87C3-C1490E924A02.htm) 和 [TRUSTEDPATHS](https://help.autodesk.com/cloudhelp/2025/ENU/AutoCAD-LT/files/GUID-2FB4611D-F141-48D5-9B6E-460EB59351AF.htm)。
+首次加载或恢复插件时，如果当前配置尚未信任该目录及其子目录，管理器会显示完整路径供你确认。选择“是”会将 `所选目录\...` 追加到 [TRUSTEDPATHS](https://help.autodesk.com/cloudhelp/2023/CHS/AutoCAD-Core/files/GUID-2FB4611D-F141-48D5-9B6E-460EB59351AF.htm)。该目录及子目录中的其他可执行文件也会受信任，请只确认来源可靠的专用目录。选择“否”或设置被锁定时，AutoCAD 仍可能提示或拒绝加载。管理器不修改 `SECURELOAD`。如需撤销，请在 AutoCAD 的“选项 → 文件 → 受信任的位置”中移除对应条目。
 
 ## English
 
@@ -52,7 +52,9 @@ The ribbon and panel use the AutoCAD product language, with Simplified Chinese f
 
 The build directory is copied recursively, excluding other ARX files, dot files, reparse points and selected intermediate files. The limit is 4096 files and 512 MiB. Changes to the ARX timestamp or size trigger a reload. Use manual reload for resource-only edits.
 
-AutoCAD may prompt or reject unsigned modules under its [secure loading policy](https://help.autodesk.com/cloudhelp/2020/ENU/AutoCAD-Core/files/GUID-541566C6-2738-49DD-87C3-C1490E924A02.htm). ArxManager leaves these settings intact. The shadow copies are under `%LOCALAPPDATA%\ArxManager\<year>\Shadow`. Ask your administrator whether your policy allows trusting that specific writable directory and its subdirectories. Do not trust a general temp folder or disable secure loading.
+ArxManager keeps history under `%LOCALAPPDATA%\ArxManager\<year>\plugins.txt` and creates each copy under `.ArxManager\{GUID}\` beside the selected ARX. Use a dedicated writable folder and exclude `.ArxManager` from release packages.
+
+When loading or restoring a plugin, ArxManager asks before adding its folder and subfolders to `TRUSTEDPATHS`. Other executable files there will also be trusted. Approve only dedicated development folders you control. If you decline or the setting is locked, AutoCAD may prompt or reject unsigned modules under its [secure loading policy](https://help.autodesk.com/cloudhelp/2020/ENU/AutoCAD-Core/files/GUID-541566C6-2738-49DD-87C3-C1490E924A02.htm). ArxManager leaves `SECURELOAD` unchanged. To revoke trust, remove the entry in **Options → Files → Trusted Locations**.
 
 ## 命令 / Commands
 

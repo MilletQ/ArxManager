@@ -11,6 +11,8 @@ using std::wstring;
 inline bool chinese = false;
 inline const wchar_t* tr(const wchar_t* zh, const wchar_t* en) { return chinese ? zh : en; }
 
+bool appendTrustedFolder(wstring& paths, const fs::path& folder);
+
 struct File {
     fs::path name;
     uintmax_t size;
@@ -36,6 +38,7 @@ struct Plugin {
 };
 
 struct Host {
+    virtual void prepareFolder(const fs::path& directory) = 0;
     virtual bool present(const fs::path& module) = 0;
     virtual wstring busyReason(const fs::path& module) = 0;
     virtual bool load(const fs::path& module) = 0;

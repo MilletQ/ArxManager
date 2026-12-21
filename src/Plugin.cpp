@@ -7,6 +7,7 @@
 #include "acedads.h"
 #include "adscodes.h"
 #include "acutads.h"
+#include "acutmem.h"
 #include "acdocman.h"
 #include "dbapserv.h"
 #include "core_rxmfcapi.h"
@@ -44,6 +45,26 @@ public:
     void log(const wstring& message) override {
         acutPrintf(L"\n[ArxManager] %ls", message.c_str());
         logLine(message);
+    }
+
+    void prepareFolder(const fs::path& directory) override {
+        resbuf value{};
+        if (acedGetVar(L"TRUSTEDPATHS", &value) != RTNORM || value.restype != RTSTR) return;
+        wstring paths = value.resval.rstring ? value.resval.rstring : L"";
+        acutDelString(value.resval.rstring);
+        if (!appendTrustedFolder(paths, directory)) return;
+
+        // 历史记录也会触发加载，未经确认不能扩大当前配置的信任范围。
+        const auto prompt = tr(L"将此插件目录及其子目录添加到 AutoCAD 受信任位置？\n\n",
+                               L"Add this plugin folder and its subfolders to AutoCAD trusted locations?\n\n") +
+            directory.wstring() + tr(L"\n\n目录中的其他可执行文件也会受信任。仅确认你信任的开发目录。",
+                                     L"\n\nOther executable files there will also be trusted. Only approve a trusted development folder.");
+        if (MessageBoxW(adsw_acadMainWnd(), prompt.c_str(), L"ArxManager",
+                        MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) return;
+        value.resval.rstring = paths.data();
+        if (acedSetVar(L"TRUSTEDPATHS", &value) != RTNORM)
+            log(tr(L"无法添加受信任位置，将沿用 AutoCAD 的加载检查。",
+                   L"Could not add the trusted location. AutoCAD load checks still apply."));
     }
 
     bool present(const fs::path& path) override {

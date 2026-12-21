@@ -6,6 +6,8 @@
 
 namespace arxm {
 namespace {
+constexpr auto cacheName = L".ArxManager";
+
 bool same(const fs::path& a, const fs::path& b) {
     return _wcsicmp(a.c_str(), b.c_str()) == 0;
 }
@@ -64,20 +66,10 @@ wstring timestamp(const fs::path& path) {
     return buf;
 }
 
-fs::path newDirectory(const fs::path& root) {
-    GUID id{};
-    wchar_t name[40];
-    if (FAILED(CoCreateGuid(&id)) || !StringFromGUID2(id, name, 40))
-        throw std::runtime_error("guid");
-    auto dir = root / L"Shadow" / name;
-    if (!fs::create_directories(dir)) throw std::runtime_error("directory");
-    std::ofstream(dir / ".arxmanager") << GetCurrentProcessId();
-    return dir;
-}
-
-void cleanPreviousSessions(const fs::path& root) {
+void cleanPreviousSessions(const fs::path& cache) {
+    if (GetFileAttributesW(cache.c_str()) & FILE_ATTRIBUTE_REPARSE_POINT) return;
     std::error_code ec;
-    for (fs::directory_iterator it(root / L"Shadow", ec), end; !ec && it != end; it.increment(ec)) {
+    for (fs::directory_iterator it(cache, ec), end; !ec && it != end; it.increment(ec)) {
         const auto& dir = it->path();
         GUID id{};
         if (dir.filename().native().size() != 38 || FAILED(IIDFromString(dir.filename().c_str(), &id)) ||
@@ -90,12 +82,58 @@ void cleanPreviousSessions(const fs::path& root) {
         else if (GetLastError() == ERROR_INVALID_PARAMETER) fs::remove_all(dir, ec);
     }
 }
+
+fs::path newDirectory(const fs::path& source) {
+    // inspect 跳过点号开头的目录，避免将旧副本再复制进新副本。
+    auto cache = source.parent_path() / cacheName;
+    fs::create_directory(cache);
+    if (GetFileAttributesW(cache.c_str()) & FILE_ATTRIBUTE_REPARSE_POINT)
+        throw std::runtime_error("invalid cache");
+    cleanPreviousSessions(cache);
+    GUID id{};
+    wchar_t name[40];
+    if (FAILED(CoCreateGuid(&id)) || !StringFromGUID2(id, name, 40))
+        throw std::runtime_error("guid");
+    auto dir = cache / name;
+    if (!fs::create_directory(dir)) throw std::runtime_error("directory");
+    std::ofstream marker(dir / ".arxmanager");
+    if (!(marker << GetCurrentProcessId() << std::flush)) {
+        marker.close();
+        fs::remove(dir / ".arxmanager");
+        fs::remove(dir);
+        throw std::runtime_error("cache owner");
+    }
+    return dir;
+}
+}
+
+bool appendTrustedFolder(wstring& paths, const fs::path& directory) {
+    const auto folder = directory.has_filename() ? directory : directory.parent_path();
+    if (!folder.is_absolute() || folder == folder.root_path() ||
+        folder.native().find_first_of(L";\"*?\r\n") != wstring::npos) return false;
+    for (size_t start = 0; start < paths.size();) {
+        const auto end = paths.find(L';', start);
+        auto value = paths.substr(start, end - start);
+        if (value.size() >= 2 && value.front() == L'"' && value.back() == L'"')
+            value = value.substr(1, value.size() - 2);
+        fs::path entry(value);
+        if (entry.is_absolute()) {
+            if (!entry.has_filename()) entry = entry.parent_path();
+            if (entry.filename() == L"..." && contains(entry.parent_path(), folder))
+                return false;
+        }
+        if (end == wstring::npos) break;
+        start = end + 1;
+    }
+    if (!paths.empty() && paths.back() != L';') paths += L';';
+    paths += (folder / L"...").native();
+    return true;
 }
 
 Manager::Manager(Host& host, fs::path directory) : host(host), root(std::move(directory)) {
     fs::create_directories(root);
     root = fs::canonical(root);
-    cleanPreviousSessions(root);
+    cleanPreviousSessions(root / L"Shadow");
     std::ifstream input(root / "plugins.txt", std::ios::binary);
     std::string line;
     while (std::getline(input, line)) {
@@ -126,7 +164,9 @@ Plugin* Manager::current() {
 void Manager::add(const fs::path& path) {
     if (!isPlugin(path)) throw std::invalid_argument("arx");
     auto source = fs::weakly_canonical(path);
-    if (!isPlugin(source) || contains(root, source) || contains(source.parent_path(), root))
+    if (!isPlugin(source) || contains(root, source) || contains(source.parent_path(), root) ||
+        source.parent_path() == source.root_path() ||
+        std::any_of(source.begin(), source.end(), [](const auto& part) { return same(part, cacheName); }))
         throw std::invalid_argument("overlapping paths");
     for (size_t i = 0; i < items.size(); ++i) {
         if (same(items[i].source, source)) {
@@ -169,7 +209,13 @@ void Manager::update(Plugin& p, const wstring& status) {
 void Manager::discard(const fs::path& module) {
     if (module.empty() || host.present(module)) return;
     const auto dir = module.parent_path();
-    if (dir.parent_path() != root / L"Shadow") return;
+    GUID id{};
+    DWORD pid = 0;
+    if (dir.parent_path().filename() != cacheName || FAILED(IIDFromString(dir.filename().c_str(), &id)) ||
+        (GetFileAttributesW(dir.parent_path().c_str()) & FILE_ATTRIBUTE_REPARSE_POINT) ||
+        (GetFileAttributesW(dir.c_str()) & FILE_ATTRIBUTE_REPARSE_POINT)) return;
+    std::ifstream(dir / ".arxmanager") >> pid;
+    if (pid != GetCurrentProcessId()) return;
     std::error_code ec;
     fs::remove_all(dir, ec);
     if (ec) host.log(tr(L"副本暂未清理 ", L"Could not delete shadow copy: ") + dir.wstring());
@@ -222,7 +268,7 @@ void Manager::apply(Plugin& p, const Snapshot& files) {
     // 先复制并复查整组文件，编译中途失败时保留原模块。
     fs::path next;
     try {
-        next = newDirectory(root) / p.source.filename();
+        next = newDirectory(p.source) / p.source.filename();
         for (const auto& f : files) {
             auto target = next.parent_path() / f.name;
             fs::create_directories(target.parent_path());
@@ -235,6 +281,7 @@ void Manager::apply(Plugin& p, const Snapshot& files) {
             update(p, tr(L"等待编译完成", L"Building…"));
             return;
         }
+        if (old.empty()) host.prepareFolder(p.source.parent_path());
     } catch (const std::exception&) {
         discard(next);
         update(p, tr(L"复制失败，请检查占用和空间", L"Copy failed. Check file locks and disk space."));
