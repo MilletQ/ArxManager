@@ -1,0 +1,6 @@
+.vs/
+.sdk/
+out/
+obj/
+*.user
+*.suo
