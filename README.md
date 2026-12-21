@@ -8,7 +8,7 @@ ArxManager 是供 Windows x64 上的 AutoCAD 2020–2024 开发者使用的原�
 
 ### 安装与使用
 
-1. 保存工作并关闭 AutoCAD。下载 [ArxManager-Setup.exe](https://github.com/MilletQ/ArxManager/releases/download/v0.1.0/ArxManager-Setup.exe)，运行并选择“安装或更新”。安装器需要管理员权限，当前版本未签名。
+1. 保存工作并关闭 AutoCAD。从 [Releases](https://github.com/MilletQ/ArxManager/releases) 下载 `ArxManager-Setup.exe`，运行并选择“安装或更新”。安装器需要管理员权限，当前版本未签名。
 2. 打开 AutoCAD 和一张测试图纸，在 **ArxManager → 载入 ARX 插件** 中选择与当前 AutoCAD 年份匹配的 `.arx`。仅选择自己信任的独立编译目录。
 3. 载入成功后，照常使用插件的按钮或命令。重新生成 ARX 后，等 AutoCAD 空闲、文件稳定并显示“已加载”，再点击同一按钮。切换过程通常需要至少两次轮询。命令仍在运行、文件仍在写入或插件锁定时会等待。
 4. 下次启动同一年份的 AutoCAD 并打开图纸后，管理器会恢复上次成功载入的插件。在 **ArxManager → 管理插件** 选中插件，点击“卸载”即可停止监视和下次恢复。“移除”用于删除已卸载的历史记录。
@@ -37,7 +37,7 @@ ArxManager 是供 Windows x64 上的 AutoCAD 2020–2024 开发者使用的原�
 
 ArxManager is a native ObjectARX development tool for AutoCAD 2020–2024 on 64-bit Windows. It loads a private copy of each plugin and its resources so the original build output stays writable.
 
-1. Save your work and exit AutoCAD. Run [ArxManager-Setup.exe](https://github.com/MilletQ/ArxManager/releases/download/v0.1.0/ArxManager-Setup.exe) and choose **Install or update**. This preview is unsigned and requires administrator privileges. Run the same EXE again to uninstall.
+1. Save your work and exit AutoCAD. Download `ArxManager-Setup.exe` from [Releases](https://github.com/MilletQ/ArxManager/releases) and choose **Install or update**. The installer is unsigned and requires administrator privileges. Run the same EXE again to uninstall.
 2. Open a test drawing. Choose **ArxManager → Load ARX** and select a trusted native plugin built for your AutoCAD release. Use a dedicated output folder for each plugin.
 3. Rebuild the ARX. Wait for the files to settle and AutoCAD to become idle, then run the same plugin command or click its button again. If a new build fails to load, ArxManager tries to restore the previous copy.
 4. Successfully loaded plugins are restored after a drawing opens in the same AutoCAD release. Choose **Manage Plugins → Unload** to stop watching and disable startup restore. **Forget** removes a history entry. Uninstalling the manager keeps your history.
@@ -98,3 +98,18 @@ msbuild .\ArxManager.sln /p:Configuration=Release /p:Platform=x64
 单独生成管理器时可向 `ArxManager.vcxproj` 传入 `/p:ObjectArxRoot=...`。示例脚本 `sample\Build.ps1` 接受 `-Year` 和 `-ObjectArxRoot`，打包脚本 `setup\Build.ps1` 接受 `-SdkDir` 指定 SDK 父目录。
 
 The tests use the actual installer payload in a temporary directory and native fixture DLLs in a simulated host. They cover version switching, file locks, rollback, restore and unloading. They do not validate the AutoCAD desktop UI. The SDK and AutoCAD are separate products and are not included.
+
+## 自动发布 / Releases
+
+在 [GitHub Actions](https://github.com/MilletQ/ArxManager/actions/workflows/release.yml) 选择 **Run workflow** 可单独构建并测试，在运行页面下载 `ArxManager-Windows-x64`。手动运行和普通分支推送均不会创建 Release。
+
+发布时，从要发布的提交创建并推送一个新标签。例如，以下命令发布预览版。正式版使用 `v1.2.3` 这样的标签。
+
+```sh
+git tag v1.2.3-beta.1
+git push origin v1.2.3-beta.1
+```
+
+工作流在 Windows 上构建五个版本并运行测试。通过后会把 `ArxManager-Setup.exe` 和 `.sha256` 校验文件发布到对应版本。插件包中的 `AppVersion` 取标签的三段数字。云端构建依赖 [固定提交的第三方 ObjectARX SDK 镜像](https://github.com/HexTTX/ObjectARX-SDK/tree/57bc56a5c9c1b6c8b77f3de8eac8c361d392a9ef)，仅获取编译所需的头文件及 x64 库。
+
+Run the workflow manually for a build artifact only. Pushing a new version tag publishes the tested EXE and SHA-256 checksum. Use `v1.2.3` for a release or `v1.2.3-beta.1` for a prerelease. The numeric part sets the bundle's `AppVersion`. CI fetches headers and x64 libraries from the pinned third-party SDK mirror linked above.
