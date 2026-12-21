@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="Build.props" />
+  <PropertyGroup>
+    <Series Condition="'$(AcadYear)' == '2020'">23.1</Series>
+    <Series Condition="'$(AcadYear)' == '2021'">24.0</Series>
+    <Series Condition="'$(AcadYear)' == '2022'">24.1</Series>
+    <Series Condition="'$(AcadYear)' == '2023'">24.2</Series>
+    <Series Condition="'$(AcadYear)' == '2024'">24.3</Series>
+    <Major Condition="'$(AcadYear)' == '2020'">23</Major>
+    <Major Condition="'$(Major)' == ''">24</Major>
+    <ObjectArxRoot Condition="'$(ObjectArxRoot)' == '' and Exists('$(ObjectArxSdkDir)\$(AcadYear)\inc\aced.h')">$(ObjectArxSdkDir)\$(AcadYear)</ObjectArxRoot>
+    <ObjectArxRoot Condition="'$(ObjectArxRoot)' == ''">$(ObjectArxSdkDir)\$(AcadYear)-R$(Series)</ObjectArxRoot>
+    <TargetExt>.arx</TargetExt>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <PreprocessorDefinitions>_ACRXAPP;NDEBUG;ACAD_YEAR=$(AcadYear);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ObjectArxRoot)\inc;$(ObjectArxRoot)\inc-x64;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>$(ObjectArxRoot)\lib-x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>rxapi.lib;AcPal.lib;acdb$(Major).lib;acge$(Major).lib;ac1st$(Major).lib;accore.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalOptions>/export:acrxGetApiVersion,PRIVATE %(AdditionalOptions)</AdditionalOptions>
+      <ImportLibrary>$(IntDir)$(TargetName).lib</ImportLibrary>
+      <ProgramDatabaseFile>$(IntDir)$(TargetName).pdb</ProgramDatabaseFile>
+    </Link>
+  </ItemDefinitionGroup>
+  <Target Name="CheckSdk" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(Series)' == ''" Text="AcadYear 必须为 2020 至 2024。" />
+    <Error Condition="!Exists('$(ObjectArxRoot)\inc\aced.h')" Text="未找到 ObjectARX $(AcadYear) SDK，请检查 $(ObjectArxRoot)。" />
+  </Target>
+</Project>

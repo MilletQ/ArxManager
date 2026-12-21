@@ -1,51 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <ItemGroup Label="ProjectConfigurations">
-    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
-    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
-  </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{56807309-0BF4-43C8-8B35-6E256CEFB2EC}</ProjectGuid>
-    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
-    <AcadYear Condition="'$(AcadYear)' == ''">2020</AcadYear>
-    <Major Condition="'$(AcadYear)' == '2020'">23</Major>
-    <Major Condition="'$(Major)' == ''">24</Major>
-    <ObjectArxRoot Condition="'$(ObjectArxRoot)' == ''">$(MSBuildThisFileDirectory).sdk\$(AcadYear)</ObjectArxRoot>
   </PropertyGroup>
-  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
-  <PropertyGroup Label="Configuration">
-    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
-    <ConfigurationType>DynamicLibrary</ConfigurationType>
-    <CharacterSet>Unicode</CharacterSet>
-    <UseDebugLibraries>false</UseDebugLibraries>
-  </PropertyGroup>
-  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="ObjectARX.props" />
   <PropertyGroup>
-    <TargetExt>.arx</TargetExt>
-    <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)out\$(Configuration)\$(AcadYear)\</OutDir>
-    <IntDir>$(ProjectDir)obj\$(Configuration)\$(AcadYear)\</IntDir>
+    <OutDir>$(RootDir)out\$(Configuration)\$(AcadYear)\</OutDir>
+    <IntDir>$(RootDir)obj\$(Configuration)\$(AcadYear)\</IntDir>
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
-      <LanguageStandard>stdcpp17</LanguageStandard>
-      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
-      <PreprocessorDefinitions>_ACRXAPP;_AFXDLL;_AFXEXT;NDEBUG;NOMINMAX;ACAD_YEAR=$(AcadYear);%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ObjectArxRoot)\inc;$(ObjectArxRoot)\inc-x64;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <WarningLevel>Level3</WarningLevel>
-      <Optimization Condition="'$(Configuration)'=='Debug'">Disabled</Optimization>
-      <Optimization Condition="'$(Configuration)'=='Release'">MaxSpeed</Optimization>
-      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <PreprocessorDefinitions>_AFXDLL;_AFXEXT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
-      <AdditionalLibraryDirectories>$(ObjectArxRoot)\lib-x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>rxapi.lib;AcPal.lib;acdb$(Major).lib;acge$(Major).lib;ac1st$(Major).lib;accore.lib;adui$(Major).lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalOptions>/export:acrxGetApiVersion,PRIVATE %(AdditionalOptions)</AdditionalOptions>
-      <GenerateDebugInformation Condition="'$(Configuration)'=='Debug'">true</GenerateDebugInformation>
-      <GenerateDebugInformation Condition="'$(Configuration)'=='Release'">false</GenerateDebugInformation>
-      <ImportLibrary>$(IntDir)$(TargetName).lib</ImportLibrary>
-      <ProgramDatabaseFile>$(IntDir)$(TargetName).pdb</ProgramDatabaseFile>
+      <AdditionalDependencies>adui$(Major).lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -55,9 +23,5 @@
     <ClCompile Include="src\Panel.cpp" />
     <ClCompile Include="src\Plugin.cpp" />
   </ItemGroup>
-  <Target Name="CheckSdk" BeforeTargets="PrepareForBuild">
-    <Error Condition="'$(AcadYear)' &lt; '2020' or '$(AcadYear)' &gt; '2024'" Text="AcadYear 必须为 2020 至 2024。" />
-    <Error Condition="!Exists('$(ObjectArxRoot)\inc\aced.h')" Text="请将 ObjectArxRoot 指向匹配的 ObjectARX SDK 根目录。" />
-  </Target>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

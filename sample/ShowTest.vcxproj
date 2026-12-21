@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{23D736E3-65C1-45FF-9128-FDF46356F49F}</ProjectGuid>
+  </PropertyGroup>
+  <Import Project="..\ObjectARX.props" />
+  <PropertyGroup>
+    <OutDir>$(OutputRoot)ShowTest\$(AcadYear)\</OutDir>
+    <IntDir>$(RootDir)obj\sample\$(Configuration)\$(AcadYear)\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <Link>
+      <AdditionalDependencies>acad.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="ShowTest.cpp" />
+    <None Include="Build.ps1" />
+    <None Include="..\setup\Ribbon.ps1" />
+  </ItemGroup>
+  <Target Name="ShowTestRibbon" BeforeTargets="Link" Inputs="$(RootDir)setup\Ribbon.ps1" Outputs="$(OutDir)ShowTest.en.cuix;$(OutDir)ShowTest.zh.cuix">
+    <Exec Command="&quot;$(PowerShellExe)&quot; -NoProfile -File &quot;$(RootDir)setup\Ribbon.ps1&quot; -Destination &quot;$(OutDir)ShowTest.en.cuix&quot; -Sample" />
+    <Exec Command="&quot;$(PowerShellExe)&quot; -NoProfile -File &quot;$(RootDir)setup\Ribbon.ps1&quot; -Destination &quot;$(OutDir)ShowTest.zh.cuix&quot; -Sample -Chinese" />
+    <ItemGroup>
+      <FileWrites Include="$(OutDir)ShowTest.en.cuix;$(OutDir)ShowTest.zh.cuix" />
+    </ItemGroup>
+  </Target>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

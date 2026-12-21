@@ -18,7 +18,7 @@ ArxManager 是供 Windows x64 上的 AutoCAD 2020–2024 开发者使用的原�
 
 ### 试一试显示测试
 
-在下文的开发环境里执行 `.\sample\Build.ps1 -Year 2020`。载入 `out\ShowTest\2020\ShowTest.arx`，点击 **ShowTest → 显示测试**，弹窗显示 `test1`。把 [ShowTest.cpp](sample/ShowTest.cpp) 中的 `test1` 改成 `test2`，再次执行相同的构建命令，等待重载完成后点击同一按钮。此时应看到 `test2`。示例包含自己注册和卸载的双语功能区。
+配置好下文的开发环境，打开 [ArxManager.sln](ArxManager.sln)，选择 `Debug | x64`，按 `Ctrl + Shift + B`。以 AutoCAD 2020 为例，载入 `out\Debug\ShowTest\2020\ShowTest.arx`，点击 **ShowTest → 显示测试**，弹窗显示 `test1`。把 [ShowTest.cpp](sample/ShowTest.cpp) 中的 `test1` 改成 `test2`，再次按 `Ctrl + Shift + B`，等待重载完成后点击同一按钮。此时应看到 `test2`。示例包含自己注册和卸载的双语功能区。
 
 ### 使用边界
 
@@ -63,19 +63,38 @@ AutoCAD may prompt or reject unsigned modules under its [secure loading policy](
 
 ## 构建 / Build
 
-使用 Visual Studio 的 x64 Developer PowerShell（PowerShell 7），安装 MSVC、MFC、Windows SDK 和匹配年份的 ObjectARX SDK。SDK 由开发者单独取得。
+安装 Visual Studio 的桌面 C++ 开发工具、MSVC、MFC、Windows SDK 和 PowerShell 7。将单独取得的 ObjectARX SDK 放到 `.sdk\2020` 至 `.sdk\2024`，每个目录下直接包含 `inc`、`inc-x64` 和 `lib-x64`。也支持 `2020-R23.1` 这样的目录名。
 
-Use PowerShell 7 with the Visual Studio x64 developer environment, MSVC, MFC, Windows SDK and the matching ObjectARX SDKs. Place each SDK under `.sdk\2020` through `.sdk\2024`, with `inc`, `inc-x64` and `lib-x64` directly inside. For a single release, only that SDK is needed.
+在 Visual Studio 中打开 [ArxManager.sln](ArxManager.sln)。默认目标是 AutoCAD 2020，只调试一个年份时只需对应的 SDK。也可以单独右键生成 `ShowTest`。
+
+| 配置 / Configuration | 生成内容 / Build outputs |
+| --- | --- |
+| `Debug \| x64` | `out\Debug\<年>\ArxManager.arx` 和 `out\Debug\ShowTest\<年>\ShowTest.arx` |
+| `Release \| x64` | 五版管理器、当前年份示例、`out\ArxManager-Setup.exe` 和 `obj\tests\Release\ManagerTests.exe` |
+
+Open [ArxManager.sln](ArxManager.sln) in Visual Studio with MSVC, MFC, Windows SDK and PowerShell 7 installed. Place each matching ObjectARX SDK in `.sdk\<year>` or `.sdk\<year>-R<series>`. Debug builds ArxManager and ShowTest for one year (2020 by default). Release builds the installer and test executable as well, and requires all five SDKs. Run the tests separately using the script below.
+
+如需切换年份或使用其他 SDK 父目录，可在本地创建 `.sdk\Local.props`，修改后重新加载解决方案。此文件不进入版本库。Optional local overrides in `.sdk\Local.props` apply after reloading the solution.
+
+```xml
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <AcadYear>2024</AcadYear>
+    <ObjectArxSdkDir>C:\ObjectARX</ObjectArxSdkDir>
+  </PropertyGroup>
+</Project>
+```
+
+命令行构建可在 x64 Developer PowerShell 中执行。For command-line builds, use x64 Developer PowerShell.
 
 ```powershell
-msbuild .\ArxManager.vcxproj /p:Configuration=Release /p:Platform=x64 /p:AcadYear=2020
-.\sample\Build.ps1 -Year 2020
+msbuild .\ArxManager.sln /p:Configuration=Debug /p:Platform=x64 /p:AcadYear=2020
 
 # All five SDKs are required for the standalone EXE.
-.\setup\Build.ps1
+msbuild .\ArxManager.sln /p:Configuration=Release /p:Platform=x64
 .\tests\Run.ps1
 ```
 
-可另传 `/p:ObjectArxRoot=...` 或示例的 `-ObjectArxRoot` 指向单个 SDK。打包脚本接受 `-SdkDir` 指定 SDK 父目录。输出为 `out\ArxManager-Setup.exe`。
+单独生成管理器时可向 `ArxManager.vcxproj` 传入 `/p:ObjectArxRoot=...`。示例脚本 `sample\Build.ps1` 接受 `-Year` 和 `-ObjectArxRoot`，打包脚本 `setup\Build.ps1` 接受 `-SdkDir` 指定 SDK 父目录。
 
 The tests use the actual installer payload in a temporary directory and native fixture DLLs in a simulated host. They cover version switching, file locks, rollback, restore and unloading. They do not validate the AutoCAD desktop UI. The SDK and AutoCAD are separate products and are not included.

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{22A8174C-3581-4843-9A19-D3DBCBAA2783}</ProjectGuid>
+  </PropertyGroup>
+  <Import Project="..\Build.props" />
+  <PropertyGroup>
+    <TargetName>ArxManager-Setup</TargetName>
+    <OutDir>$(OutputRoot)</OutDir>
+    <IntDir>$(SetupIntDir)</IntDir>
+    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+    </ClCompile>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(IntDir);$(RootDir)out\$(Configuration);$(RootDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <ResourceOutputFileName>$(IntDir)Setup.res</ResourceOutputFileName>
+    </ResourceCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <UACExecutionLevel>RequireAdministrator</UACExecutionLevel>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ArxManager.vcxproj">
+      <Project>{56807309-0BF4-43C8-8B35-6E256CEFB2EC}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+    <ClCompile Include="Setup.cpp" />
+    <ResourceCompile Include="Setup.rc" />
+    <None Include="Build.ps1" />
+    <None Include="Resources.ps1" />
+    <None Include="Ribbon.ps1" />
+  </ItemGroup>
+  <!-- 当前年份由项目引用构建，打包时再补齐其余版本。 -->
+  <Target Name="BuildOtherVersions">
+    <ItemGroup>
+      <ArxYear Include="2020;2021;2022;2023;2024" />
+      <OtherYear Include="@(ArxYear)" Exclude="$(AcadYear)" />
+    </ItemGroup>
+    <MSBuild Projects="$(RootDir)ArxManager.vcxproj" Targets="Build"
+             Properties="Configuration=$(Configuration);Platform=x64;AcadYear=%(OtherYear.Identity)"
+             RemoveProperties="ObjectArxRoot" />
+  </Target>
+  <Target Name="SetupResources" BeforeTargets="ResourceCompile" DependsOnTargets="BuildOtherVersions"
+          Inputs="Resources.ps1;Ribbon.ps1;$(RootDir)LICENSE;@(ArxYear->'$(RootDir)out\$(Configuration)\%(Identity)\ArxManager.arx')"
+          Outputs="$(IntDir)PackageContents.xml;$(IntDir)ArxManager.en.cuix;$(IntDir)ArxManager.zh.cuix;$(IntDir)ArxManager.ico">
+    <Exec Command="&quot;$(PowerShellExe)&quot; -NoProfile -File &quot;$(ProjectDir)Resources.ps1&quot; -Build &quot;$(IntDir).&quot;" />
+    <ItemGroup>
+      <FileWrites Include="$(IntDir)PackageContents.xml;$(IntDir)ArxManager.en.cuix;$(IntDir)ArxManager.zh.cuix;$(IntDir)ArxManager.ico" />
+    </ItemGroup>
+  </Target>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

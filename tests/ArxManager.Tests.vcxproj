@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{51B90AF0-CE71-414C-AD20-D69C81386F9F}</ProjectGuid>
+  </PropertyGroup>
+  <Import Project="..\Build.props" />
+  <PropertyGroup>
+    <TargetName>ManagerTests</TargetName>
+    <OutDir>$(RootDir)obj\tests\$(Configuration)\</OutDir>
+    <IntDir>$(OutDir)build\</IntDir>
+    <LocalDebuggerWorkingDirectory>$(OutDir)</LocalDebuggerWorkingDirectory>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <UndefinePreprocessorDefinitions>NDEBUG;%(UndefinePreprocessorDefinitions)</UndefinePreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <AdditionalDependencies>$(SetupIntDir)Setup.res;ole32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\setup\ArxManager.Setup.vcxproj">
+      <Project>{22A8174C-3581-4843-9A19-D3DBCBAA2783}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+    <ClCompile Include="ManagerTests.cpp" />
+    <ClCompile Include="..\src\Manager.cpp" />
+    <ClInclude Include="..\src\Manager.h" />
+    <None Include="Run.ps1" />
+    <None Include="Fixture.cpp" />
+  </ItemGroup>
+  <Target Name="BuildFixtures" BeforeTargets="Link" Inputs="Fixture.cpp" Outputs="$(OutDir)v1.dll;$(OutDir)v2.dll">
+    <ItemGroup>
+      <FixtureVersion Include="1;2" />
+    </ItemGroup>
+    <Exec WorkingDirectory="$(OutDir)" Command="cl /nologo /LD /EHsc /utf-8 /DVERSION=%(FixtureVersion.Identity) &quot;$(ProjectDir)Fixture.cpp&quot; /Fe:v%(FixtureVersion.Identity).dll" />
+    <ItemGroup>
+      <FileWrites Include="@(FixtureVersion->'$(OutDir)v%(Identity).dll');@(FixtureVersion->'$(OutDir)v%(Identity).lib');@(FixtureVersion->'$(OutDir)v%(Identity).exp');$(OutDir)Fixture.obj" />
+    </ItemGroup>
+  </Target>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
