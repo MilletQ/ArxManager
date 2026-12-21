@@ -1,5 +1,5 @@
 param(
-    [ValidateRange(2020,2024)][int]$Year = 2020,
+    [ValidateRange(2020,2027)][int]$Year = 2020,
     [string]$ObjectArxRoot
 )
 $ErrorActionPreference = 'Stop'

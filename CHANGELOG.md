@@ -1,5 +1,25 @@
 # 更新日志 / Changelog
 
+## v0.1.2
+
+### 中文
+
+新增 AutoCAD 2025、2026 和 2027 支持。一个 Windows x64 安装包覆盖 AutoCAD 2020–2027，按年份加载对应的原生 ARX 和中英文功能区。
+
+- 保存图纸并关闭 AutoCAD，运行 `ArxManager-Setup.exe`，选择“安装或更新”。可直接从旧版升级，保留各年份的插件记录。安装包未签名，需要管理员权限。
+- AutoCAD 2027 使用新的 ObjectARX 接口。要载入旧版插件，请先用 ObjectARX 2027 SDK 重新编译插件。ShowTest 示例也可按 2025、2026 或 2027 年份构建。
+
+**验证范围**　八个版本已编译通过，宿主外测试覆盖安装、模拟旧版升级、卸载、热重载、回退和重启恢复。桌面版 AutoCAD 中的功能区交互、连续热重载和重启恢复尚未完成实机验收。
+
+### English
+
+Added AutoCAD 2025, 2026 and 2027. One Windows x64 installer covers AutoCAD 2020–2027 with a native ARX for each release and a bilingual ribbon.
+
+- Save your drawings, close AutoCAD and choose **Install or update** in `ArxManager-Setup.exe`. Updating keeps your plugin history for each year. The unsigned installer requires administrator privileges.
+- Rebuild older plugins with the ObjectARX 2027 SDK before loading them in AutoCAD 2027. The ShowTest sample also builds for 2025, 2026 and 2027.
+
+**Validation**　All eight builds passed. Standalone tests cover installation, a simulated upgrade from the previous version, removal, hot reload, rollback and startup restore. Ribbon interaction, repeated reloads and startup restore still need end-to-end testing in desktop AutoCAD.
+
 ## v0.1.1
 
 ### 中文

@@ -37,7 +37,7 @@
   <!-- 当前年份由项目引用构建，打包时再补齐其余版本。 -->
   <Target Name="BuildOtherVersions">
     <ItemGroup>
-      <ArxYear Include="2020;2021;2022;2023;2024" />
+      <ArxYear Include="2020;2021;2022;2023;2024;2025;2026;2027" />
       <OtherYear Include="@(ArxYear)" Exclude="$(AcadYear)" />
     </ItemGroup>
     <MSBuild Projects="$(RootDir)ArxManager.vcxproj" Targets="Build"

@@ -13,11 +13,12 @@
 #pragma comment(linker, "\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
 namespace fs = std::filesystem;
-constexpr auto title = L"ArxManager · AutoCAD 2020–2024";
+constexpr auto title = L"ArxManager · AutoCAD 2020–2027";
 constexpr const wchar_t* files[] = {
     L"PackageContents.xml", L"Contents/ArxManager.en.cuix", L"Contents/ArxManager.zh.cuix",
     L"Contents/2020/ArxManager.arx", L"Contents/2021/ArxManager.arx", L"Contents/2022/ArxManager.arx",
-    L"Contents/2023/ArxManager.arx", L"Contents/2024/ArxManager.arx", L"LICENSE.txt"
+    L"Contents/2023/ArxManager.arx", L"Contents/2024/ArxManager.arx", L"Contents/2025/ArxManager.arx",
+    L"Contents/2026/ArxManager.arx", L"Contents/2027/ArxManager.arx", L"LICENSE.txt"
 };
 
 const wchar_t* tr(const wchar_t* zh, const wchar_t* en) {

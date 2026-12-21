@@ -10,8 +10,10 @@
     <Series Condition="'$(AcadYear)' == '2022'">24.1</Series>
     <Series Condition="'$(AcadYear)' == '2023'">24.2</Series>
     <Series Condition="'$(AcadYear)' == '2024'">24.3</Series>
-    <Major Condition="'$(AcadYear)' == '2020'">23</Major>
-    <Major Condition="'$(Major)' == ''">24</Major>
+    <Series Condition="'$(AcadYear)' == '2025'">25.0</Series>
+    <Series Condition="'$(AcadYear)' == '2026'">25.1</Series>
+    <Series Condition="'$(AcadYear)' == '2027'">26.0</Series>
+    <Major Condition="'$(Series)' != ''">$([System.Version]::Parse('$(Series)').Major)</Major>
     <ObjectArxRoot Condition="'$(ObjectArxRoot)' == '' and Exists('$(ObjectArxSdkDir)\$(AcadYear)\inc\aced.h')">$(ObjectArxSdkDir)\$(AcadYear)</ObjectArxRoot>
     <ObjectArxRoot Condition="'$(ObjectArxRoot)' == ''">$(ObjectArxSdkDir)\$(AcadYear)-R$(Series)</ObjectArxRoot>
     <TargetExt>.arx</TargetExt>
@@ -31,7 +33,7 @@
     </Link>
   </ItemDefinitionGroup>
   <Target Name="CheckSdk" BeforeTargets="PrepareForBuild">
-    <Error Condition="'$(Series)' == ''" Text="AcadYear 必须为 2020 至 2024。" />
+    <Error Condition="'$(Series)' == ''" Text="AcadYear 必须为 2020 至 2027。" />
     <Error Condition="!Exists('$(ObjectArxRoot)\inc\aced.h')" Text="未找到 ObjectARX $(AcadYear) SDK，请检查 $(ObjectArxRoot)。" />
   </Target>
 </Project>

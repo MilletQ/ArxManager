@@ -42,8 +42,17 @@ int main() {
     auto dest = dir / "ArxManager.bundle";
     deploy(dest, false);
     for (auto file : files) assert(fs::file_size(dest / file) > 0);
+    // 模拟从只含 2020–2024 的旧版升级。
+    for (int year = 2025; year <= 2027; ++year) {
+        auto folder = dest / "Contents" / std::to_wstring(year);
+        assert(fs::remove(folder / "ArxManager.arx"));
+        assert(fs::remove(folder));
+    }
     deploy(dest, false);
-    assert(fs::file_size(dest / files[7]) > 0);
+    for (int year = 2020; year <= 2027; ++year) {
+        std::ifstream arx(dest / "Contents" / std::to_wstring(year) / "ArxManager.arx", std::ios::binary);
+        assert(arx.get() == 'M' && arx.get() == 'Z');
+    }
     deploy(dest, true);
     assert(!fs::exists(dest));
 

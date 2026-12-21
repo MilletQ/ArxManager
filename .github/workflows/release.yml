@@ -26,7 +26,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Fetch ObjectARX headers and x64 libraries
+      - name: Fetch ObjectARX 2020–2026 headers and x64 libraries
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: HexTTX/ObjectARX-SDK
@@ -50,13 +50,30 @@ jobs:
             /2024-R24.3/inc/
             /2024-R24.3/inc-x64/
             /2024-R24.3/lib-x64/
+            /2025-R25.0/inc/
+            /2025-R25.0/inc-x64/
+            /2025-R25.0/lib-x64/
+            /2026-R25.1/inc/
+            /2026-R25.1/inc-x64/
+            /2026-R25.1/lib-x64/
 
-      - name: Build Release x64 for AutoCAD 2020–2024
+      - name: Fetch ObjectARX 2027 from Autodesk
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'ObjectARX2027.exe'
+          Invoke-WebRequest 'https://damassets.autodesk.net/content/dam/autodesk/files/esd/objectarx/2027/objectarx-for-autocad-2027-win-64bit.exe' -OutFile $archive -MaximumRetryCount 2
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne 'CF4C54B1B440C4E40D418E730F306F18185D026D917DC3C864E60973A981E072') {
+            throw 'Unexpected ObjectARX 2027 SDK checksum'
+          }
+          & "$env:ProgramFiles\7-Zip\7z.exe" x $archive '-o.sdk' 'CDROM1\inc' 'CDROM1\inc-x64' 'CDROM1\lib-x64'
+          if ($LASTEXITCODE) { throw 'Could not extract ObjectARX 2027 SDK' }
+          Move-Item -LiteralPath '.sdk\CDROM1' -Destination '.sdk\2027-R26.0'
+
+      - name: Build Release x64 for AutoCAD 2020–2027
         run: |
           $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
           $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 Microsoft.VisualStudio.Component.VC.ATLMFC -property installationPath
           if (!$vs) { throw 'Visual Studio with x64 C++ and MFC is required' }
-          & "$vs\MSBuild\Current\Bin\MSBuild.exe" ArxManager.sln /m /nologo /v:minimal /p:Configuration=Release /p:Platform=x64
+          & "$vs\MSBuild\Current\Bin\MSBuild.exe" ArxManager.sln /m /nologo /v:minimal /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143
 
       - name: Test installer and hot reload
         working-directory: obj/tests/Release
