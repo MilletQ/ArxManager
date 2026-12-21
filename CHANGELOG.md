@@ -2,6 +2,8 @@
 
 ## 待发布 / Unreleased
 
+- 修复自动重载使用空闲回调的插件时，AutoCAD 可能异常退出的问题。
+- Fixed a possible AutoCAD crash when automatically reloading a plugin that registers an idle callback.
 - 修复部分 AutoCAD 启动后未显示 ArxManager 选项卡的问题。打开图纸后，管理器会在空闲时补载缺失的功能区菜单。
 - Fixed a missing ArxManager tab on startup in some AutoCAD installations. The manager loads the ribbon menu if needed when AutoCAD becomes idle after opening a drawing.
 

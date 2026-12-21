@@ -1,4 +1,5 @@
 #include <afxwin.h>
+#include <commctrl.h>
 #include <shlobj.h>
 #include "rxregsvc.h"
 #include "PAL/api/AcLocale.h"
@@ -149,19 +150,24 @@ void ensureRibbon() {
     }
 }
 
-void onIdle() {
-    static ULONGLONG last = 0;
-    auto now = GetTickCount64();
-    if (!manager || working || modal || now - last < 230 || (!ribbonPending && manager->items.empty())) return;
-    last = now;
-    invoke([&](Manager& m) {
+void pollPlugins() {
+    if (!manager || working || modal || (!ribbonPending && manager->items.empty())) return;
+    invoke([](Manager& m) {
         bool idle = ready(false);
         if (idle && ribbonPending) {
             ribbonPending = false;
             ensureRibbon();
         }
-        if (!m.items.empty()) m.poll(now, idle);
+        if (!m.items.empty()) m.poll(GetTickCount64(), idle);
     });
+}
+
+LRESULT CALLBACK onClock(HWND window, UINT message, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR) {
+    if (message == WM_TIMER && wp == id) {
+        pollPlugins();
+        return 0;
+    }
+    return DefSubclassProc(window, message, wp, lp);
 }
 
 void command(Action action) {
@@ -205,14 +211,17 @@ const Command commands[] = {
 
 void shutdown() {
     working = true;
-    acedRemoveOnIdleWinMsg(onIdle);
+    if (clockWindow) {
+        KillTimer(clockWindow, 1);
+        RemoveWindowSubclass(clockWindow, onClock, 1);
+        DestroyWindow(clockWindow);
+        clockWindow = nullptr;
+    }
     acedRemoveOnModal(onModal);
     acedEditor->removeReactor(&host);
     if (!loadedMenu.empty()) acedUnloadPartialMenu(loadedMenu.c_str());
     loadedMenu.clear();
     acedRegCmds->removeGroup(group);
-    if (clockWindow) DestroyWindow(clockWindow);
-    clockWindow = nullptr;
     closePanel();
     manager.reset();
 }
@@ -232,10 +241,10 @@ bool start(void* app) {
         }
     }
     acedEditor->addReactor(&host);
-    // 消息窗口仅唤醒消息循环，所有自动操作都在 AutoCAD 的空闲回调中执行。
+    // 由主线程的窗口消息驱动轮询。AutoCAD 遍历空闲回调时卸载插件会留下失效的回调地址。
     clockWindow = CreateWindowW(L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, nullptr, nullptr);
-    if (!clockWindow || !SetTimer(clockWindow, 1, 250, nullptr) ||
-        !acedRegisterOnModal(onModal) || !acedRegisterOnIdleWinMsg(onIdle)) {
+    if (!clockWindow || !SetWindowSubclass(clockWindow, onClock, 1, 0) ||
+        !SetTimer(clockWindow, 1, 250, nullptr) || !acedRegisterOnModal(onModal)) {
         shutdown();
         return false;
     }
